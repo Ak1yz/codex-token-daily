@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "token-daily-v2": {
+      "command": "node",
+      "args": [
+        "./server/server.mjs"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "CODEX_HOME",
+        "LOCALAPPDATA",
+        "TOKEN_DAILY_TZ"
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "token-daily-market",
+  "interface": {
+    "displayName": "Token 用量"
+  },
+  "plugins": [
+    {
+      "name": "token-daily",
+      "source": {
+        "source": "local",
+        "path": "./plugins/token-daily"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

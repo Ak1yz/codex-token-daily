@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token-daily</title>
+<style>
+:root{
+  --bg:#fbfbfa; --panel:#fff; --line:#e6e4df; --text:#1d1c1a; --muted:#6f6b63;
+  --accent:#3d6bff; --accent-weak:#e8eeff; --good:#0f8a4a; --warn:#b8661b;
+  --radius:14px; --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --bg:#191919; --panel:#202020; --line:#313131; --text:#ececea; --muted:#9b978f;
+  --accent:#7c9bff; --accent-weak:#232c48; --good:#4cc38a; --warn:#e0a15e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  padding:16px 18px 88px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:12px}
+.spacer{flex:1}
+.tabs{display:flex;gap:2px;background:var(--accent-weak);padding:3px;border-radius:10px}
+.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;
+  padding:5px 11px;border-radius:8px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ghost{border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-size:12.5px;
+  padding:5px 10px;border-radius:9px;cursor:pointer}
+.ghost:hover{color:var(--text)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px}
+.card .k{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.card .v{font-size:20px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
+.card .x{font-size:11.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.chart .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.chart .head b{font-size:12.5px;font-weight:600}
+.linewrap{overflow-x:auto;overflow-y:hidden}
+.linewrap svg{display:block}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px 8px;margin-bottom:14px}
+.sec .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.sec .head b{font-size:12.5px;font-weight:600}
+.proj{border-top:1px solid var(--line)}
+.proj summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;
+  padding:9px 2px;cursor:pointer;list-style:none}
+.proj summary::-webkit-details-marker{display:none}
+.proj .pname{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.proj .pname::before{content:"▸";color:var(--muted);font-size:10px;transition:transform .12s}
+.proj[open] .pname::before{transform:rotate(90deg)}
+.proj .ppath{grid-column:1;font-family:var(--mono);font-size:11px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.proj .pval{grid-row:1 / span 2;grid-column:2;text-align:right;font-variant-numeric:tabular-nums}
+.proj .pval b{font-size:15px;font-weight:600}
+.proj .pval span{display:block;font-size:11px;color:var(--muted)}
+.sess{border-top:1px dashed var(--line);padding:7px 2px 7px 18px;display:grid;
+  grid-template-columns:1fr auto;gap:0 12px;align-items:center}
+.sess .stitle{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess .smeta{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sess .snum{grid-row:1 / span 2;grid-column:2;text-align:right;font-size:13px;font-weight:600;
+  font-variant-numeric:tabular-nums}
+.sess .snum span{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  overflow-x:auto;overflow-y:hidden}
+table{width:100%;min-width:480px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;font-size:12.5px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:11.5px;background:var(--panel)}
+th:first-child,td:first-child{text-align:left;font-family:var(--mono);font-size:12px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--accent-weak)}
+tfoot td{font-weight:600;border-top:1px solid var(--line);background:var(--panel)}
+.note{color:var(--muted);font-size:11.5px;margin-top:10px;line-height:1.6}
+.err{background:#fdecec;color:#a32222;border:1px solid #f5c2c2;padding:10px 12px;border-radius:10px;font-size:12.5px}
+.empty{color:var(--muted);text-align:center;padding:26px;font-size:12.5px}
+@media (max-width:560px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Token-daily</h1>
+    <div class="sub" id="rangeNote">本机会话记录 · 含 API key 会话</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="tabs" role="tablist">
+    <button data-range="today" aria-pressed="false">今日</button>
+    <button data-range="last7" aria-pressed="true">近 7 天</button>
+    <button data-range="last30" aria-pressed="false">近 30 天</button>
+    <button data-range="all" aria-pressed="false">全部</button>
+  </div>
+  <button class="ghost" id="refresh">刷新</button>
+</header>
+
+<div id="error" hidden></div>
+
+<div class="cards">
+  <div class="card"><div class="k">总 Token</div><div class="v" id="c-total">—</div><div class="x" id="c-req"></div></div>
+  <div class="card"><div class="k">未缓存输入</div><div class="v" id="c-in">—</div><div class="x" id="c-in-pct"></div></div>
+  <div class="card"><div class="k">缓存读</div><div class="v" id="c-cache">—</div><div class="x" id="c-cache-pct"></div></div>
+  <div class="card"><div class="k">输出</div><div class="v" id="c-out">—</div><div class="x" id="c-reason"></div></div>
+</div>
+
+<div class="chart">
+  <div class="head"><b>每日总 Token</b><span class="sub" id="chartHint" style="margin-left:auto"></span><span class="sub" id="chartMax"></span></div>
+  <div class="linewrap" id="linewrap"></div>
+</div>
+
+<div class="sec">
+  <div class="head"><b>项目与对话用量</b><span class="sub" id="projNote"></span></div>
+  <div id="projects"></div>
+</div>
+
+<div class="tablewrap"><table>
+  <thead><tr><th>日期</th><th>总 Token</th><th>未缓存输入</th><th>缓存读</th><th>输出</th><th>请求</th></tr></thead>
+  <tbody id="rows"></tbody>
+  <tfoot><tr><td>合计</td><td id="f-total"></td><td id="f-in"></td><td id="f-cache"></td><td id="f-out"></td><td id="f-req"></td></tr></tfoot>
+</table></div>
+
+<div class="note" id="note">合计 = 未缓存输入 + 缓存读 + 输出；推理输出包含在输出内。项目取自会话的 <code>cwd</code>，每个会话文件算一个对话。数据来自 <code>~/.codex/sessions</code> 的 <code>token_count</code> 事件，按本机时区切分日期。</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const nf = new Intl.NumberFormat('zh-CN');
+const fmt = (n) => (n == null ? '—' : nf.format(n));
+function compact(n) {
+  if (n == null) return '—';
+  if (n >= 1e8) return (n / 1e8).toFixed(2) + ' 亿';
+  if (n >= 1e4) return (n / 1e4).toFixed(n >= 1e6 ? 0 : 1) + ' 万';
+  return nf.format(n);
+}
+const pct = (part, whole) => (whole > 0 ? ((part / whole) * 100).toFixed(1) + '%' : '—');
+
+let state = null, range = 'last7', ready = false, hostTools = false, disposed = false;
+const pending = new Map();
+let nextId = 1;
+
+function notify(method, params = {}) {
+  window.parent.postMessage({ jsonrpc: '2.0', method, params }, '*');
+}
+function rpc(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = 'tokendaily-' + nextId++;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error('Codex 未响应，请重新打开面板')); }, 20000);
+    pending.set(id, { resolve, reject, timer });
+    window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+  });
+}
+async function callTool(name, args = {}) {
+  if (!ready || !hostTools) throw new Error('当前客户端未开放插件交互能力');
+  const res = await rpc('tools/call', { name, arguments: args });
+  if (res && res.isError) {
+    throw new Error((res.content || []).find((c) => c.type === 'text')?.text || '读取失败');
+  }
+  return res;
+}
+
+function applyTheme(ctx) {
+  const t = ctx && ctx.theme;
+  document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+}
+
+function currentBucket(s) {
+  if (!s) return null;
+  return { today: s.today, last7: s.last7, last30: s.last30, all: s.all }[range];
+}
+function currentDays(s) {
+  if (!s || !Array.isArray(s.days)) return [];
+  if (range === 'all') return s.days;
+  const n = range === 'today' ? 1 : range === 'last7' ? 7 : 30;
+  return s.days.slice(-n);
+}
+
+function svgEl(tag, attrs, text) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function renderChart(days) {
+  const wrap = $('linewrap');
+  wrap.replaceChildren();
+  if (!days.length) {
+    const p = document.createElement('div');
+    p.className = 'empty';
+    p.textContent = '该区间暂无记录';
+    wrap.appendChild(p);
+    $('chartMax').textContent = '';
+    return;
+  }
+  const n = days.length;
+  const H = 224, TOP = 34, BOT = 30, PAD_X = 52, STEP = 76;
+  const W = Math.max(wrap.clientWidth || 0, PAD_X * 2 + Math.max(1, n - 1) * STEP);
+  const plotW = W - PAD_X * 2;
+  const plotH = H - TOP - BOT;
+  const max = Math.max(1, ...days.map((d) => d.total || 0));
+  const x = (i) => (n === 1 ? W / 2 : PAD_X + (plotW * i) / (n - 1));
+  const y = (v) => TOP + plotH - (v / max) * plotH;
+
+  const svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+    'aria-label': '每日总 Token 折线图' });
+
+  for (const f of [0, 0.5, 1]) {
+    const gy = TOP + plotH * f;
+    svg.appendChild(svgEl('line', { x1: PAD_X - 12, x2: W - PAD_X + 12, y1: gy, y2: gy,
+      stroke: 'currentColor', 'stroke-width': 1, opacity: f === 1 ? 0.22 : 0.1,
+      'stroke-dasharray': f === 1 ? '' : '3 4' }));
+  }
+
+  const pts = days.map((d, i) => [x(i), y(d.total || 0)]);
+  if (n > 1) {
+    svg.appendChild(svgEl('path', {
+      d: 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'),
+      fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2,
+      'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+    }));
+  }
+
+  days.forEach((d, i) => {
+    const cx = pts[i][0], cy = pts[i][1];
+    const tip = svgEl('title', {}, d.date + ' · ' + fmt(d.total) + ' tokens\n未缓存输入 ' +
+      fmt(d.input) + '｜缓存读 ' + fmt(d.cached) + '｜输出 ' + fmt(d.output) + '｜请求 ' + fmt(d.requests));
+    svg.appendChild(svgEl('circle', { cx, cy, r: 4, fill: 'var(--panel)', stroke: 'var(--accent)',
+      'stroke-width': 2 }, null)).appendChild(tip);
+    svg.appendChild(svgEl('text', { x: cx, y: cy - 11, 'text-anchor': 'middle', fill: 'var(--text)',
+      'font-size': 11, 'font-weight': 600, 'font-family': 'inherit' }, compact(d.total)));
+    svg.appendChild(svgEl('text', { x: cx, y: H - 10, 'text-anchor': 'middle', fill: 'var(--muted)',
+      'font-size': 10.5, 'font-family': 'inherit' }, d.date.slice(5)));
+  });
+
+  wrap.appendChild(svg);
+  wrap.scrollLeft = wrap.scrollWidth;
+  chartHint.textContent = wrap.scrollWidth > wrap.clientWidth ? '左右滚动查看全部日期 →' : '';
+  const avg = Math.round(days.reduce((a, d) => a + (d.total || 0), 0) / n);
+  $('chartMax').textContent = '峰值 ' + compact(max) + ' · 日均 ' + compact(avg);
+}
+
+function renderProjects(s) {
+  const box = $('projects');
+  const list = (s.projects || [])
+    .filter((p) => p.ranges && p.ranges[range] && p.ranges[range].total > 0)
+    .sort((a, b) => b.ranges[range].total - a.ranges[range].total);
+  if (!list.length) {
+    const p = document.createElement('div');
+    p.className = 'empty';
+    p.textContent = '该区间暂无记录';
+    box.replaceChildren(p);
+    $('projNote').textContent = '';
+    return;
+  }
+  const sum = list.reduce((a, p) => a + p.ranges[range].total, 0);
+  $('projNote').textContent = list.length + ' 个项目 · 合计 ' + compact(sum);
+
+  const nodes = list.map((p) => {
+    const b = p.ranges[range];
+    const sessions = (p.sessions || []).filter((x) => x.ranges && x.ranges[range] && x.ranges[range].total > 0);
+    const det = document.createElement('details');
+    det.className = 'proj';
+
+    const summary = document.createElement('summary');
+    const name = document.createElement('div');
+    name.className = 'pname';
+    name.textContent = p.name;
+    const path = document.createElement('div');
+    path.className = 'ppath';
+    path.textContent = p.path || '未知路径';
+    path.title = p.path || '未知路径';
+    const val = document.createElement('div');
+    val.className = 'pval';
+    const tb = document.createElement('b');
+    tb.textContent = compact(b.total);
+    const meta = document.createElement('span');
+    meta.textContent = fmt(b.requests) + ' 次请求 · ' + sessions.length + ' 个对话';
+    val.append(tb, meta);
+    summary.append(name, path, val);
+    det.appendChild(summary);
+
+    sessions.forEach((ss) => {
+      const sb = ss.ranges[range];
+      const row = document.createElement('div');
+      row.className = 'sess';
+      const t = document.createElement('div');
+      t.className = 'stitle';
+      const title = ss.title || ('会话 ' + String(ss.id || '').slice(0, 8));
+      t.textContent = title;
+      t.title = title;
+      const m = document.createElement('div');
+      m.className = 'smeta';
+      const last = ss.lastActivity ? new Date(ss.lastActivity).toLocaleString('zh-CN',
+        { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+      m.textContent = '最后活动 ' + last;
+      const num = document.createElement('div');
+      num.className = 'snum';
+      num.textContent = compact(sb.total);
+      const nreq = document.createElement('span');
+      nreq.textContent = fmt(sb.requests) + ' 次请求';
+      num.appendChild(nreq);
+      row.append(t, m, num);
+      det.appendChild(row);
+    });
+    return det;
+  });
+  box.replaceChildren(...nodes);
+}
+
+function render() {
+  const s = state;
+  if (!s) return;
+  const b = currentBucket(s) || {};
+  $('c-total').textContent = fmt(b.total);
+  $('c-req').textContent = fmt(b.requests) + ' 次模型请求';
+  $('c-in').textContent = fmt(b.input);
+  $('c-in-pct').textContent = '占总 ' + pct(b.input, b.total);
+  $('c-cache').textContent = fmt(b.cached);
+  $('c-cache-pct').textContent = '占总 ' + pct(b.cached, b.total);
+  $('c-out').textContent = fmt(b.output);
+  $('c-reason').textContent = '其中推理 ' + fmt(b.reasoning);
+
+  const days = currentDays(s);
+  renderChart(days);
+  renderProjects(s);
+
+  const show = days.slice().reverse();
+  const rows = show.map((d) => {
+    const tr = document.createElement('tr');
+    for (const v of [d.date, fmt(d.total), fmt(d.input), fmt(d.cached), fmt(d.output), fmt(d.requests)]) {
+      const td = document.createElement('td');
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    return tr;
+  });
+  $('rows').replaceChildren(...rows);
+  $('f-total').textContent = fmt(b.total);
+  $('f-in').textContent = fmt(b.input);
+  $('f-cache').textContent = fmt(b.cached);
+  $('f-out').textContent = fmt(b.output);
+  $('f-req').textContent = fmt(b.requests);
+
+  const t = new Date(s.generatedAt);
+  $('rangeNote').textContent = '本机会话记录 · ' + s.timezone + ' · 更新于 ' +
+    t.toLocaleTimeString('zh-CN', { hour12: false });
+  if (!rows.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 6; td.className = 'empty'; td.textContent = '该区间暂无记录';
+    tr.appendChild(td); $('rows').replaceChildren(tr);
+  }
+}
+
+function showError(msg) {
+  const e = $('error');
+  e.hidden = false;
+  e.className = 'err';
+  e.textContent = msg;
+}
+
+async function load(initial) {
+  try {
+    const res = await callTool('get_usage', { range });
+    if (res && res.structuredContent) {
+      state = res.structuredContent;
+      $('error').hidden = true;
+      render();
+    }
+  } catch (err) {
+    if (initial) showError(err.message);
+  }
+}
+
+document.querySelectorAll('[data-range]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    range = btn.dataset.range;
+    document.querySelectorAll('[data-range]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    render();
+  });
+});
+$('refresh').addEventListener('click', () => load(false));
+window.addEventListener('resize', () => { if (state) renderChart(currentDays(state)); });
+
+window.addEventListener('message', (event) => {
+  if (event.source !== window.parent || disposed) return;
+  const msg = event.data;
+  if (!msg || msg.jsonrpc !== '2.0') return;
+  if (msg.id !== undefined && pending.has(msg.id)) {
+    const p = pending.get(msg.id);
+    pending.delete(msg.id); clearTimeout(p.timer);
+    msg.error ? p.reject(new Error(msg.error.message || '插件调用失败')) : p.resolve(msg.result);
+    return;
+  }
+  if (msg.method === 'ui/notifications/tool-result' && msg.params && msg.params.structuredContent) {
+    state = msg.params.structuredContent;
+    render();
+  }
+  if (msg.method === 'ui/notifications/host-context-changed') applyTheme(msg.params);
+  if (msg.method === 'ui/resource-teardown') {
+    disposed = true;
+    for (const p of pending.values()) { clearTimeout(p.timer); p.reject(new Error('面板已关闭')); }
+    pending.clear();
+    if (msg.id !== undefined) window.parent.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
+  }
+});
+
+(async function init() {
+  if (window.parent === window) {
+    showError('请从 Codex 插件里打开这个面板。');
+    return;
+  }
+  try {
+    const initRes = await rpc('ui/initialize', {
+      appInfo: { name: 'codex-token-daily', version: '1.0.2' },
+      appCapabilities: {},
+      protocolVersion: '2025-11-21',
+    });
+    ready = true;
+    hostTools = !!(initRes && initRes.hostCapabilities && initRes.hostCapabilities.serverTools);
+    applyTheme(initRes && initRes.hostContext);
+    notify('ui/notifications/initialized');
+    if (!hostTools) throw new Error('当前 Codex 客户端未开放插件数据交互能力');
+    await load(true);
+    setInterval(() => { if (!disposed && document.visibilityState === 'visible') load(false); }, 60000);
+  } catch (err) {
+    showError(err.message);
+  }
+})();
+</script>
+</body>
+</html>

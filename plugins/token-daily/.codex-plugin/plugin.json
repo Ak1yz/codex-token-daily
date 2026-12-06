@@ -1,0 +1,23 @@
+{
+  "name": "token-daily",
+  "version": "1.0.3",
+  "description": "在 Codex 内查看本机 token 用量：今日 / 近 7 天 / 近 30 天 / 全部，含每日折线图、项目与对话用量及明细表。",
+  "interface": {
+    "displayName": "Token-daily",
+    "shortDescription": "本机 Codex token 每日用量面板",
+    "longDescription": "只读解析本机 ~/.codex/sessions 的 token_count 事件，在 Codex 内渲染面板：今日、近 7 天、近 30 天与全部合计，每天的总量、未缓存输入、缓存读、输出与请求次数，并按项目和项目内对话拆分用量。API key 登录的会话同样统计，不依赖订阅额度接口。",
+    "developerName": "local",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "打开 token 用量面板",
+      "这几天我一共用了多少 token"
+    ],
+    "brandColor": "#3D6BFF",
+    "logo": "./assets/logo.svg",
+    "logoDark": "./assets/logo-dark.svg"
+  },
+  "mcpServers": "./.mcp.json"
+}
